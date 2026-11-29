@@ -102,8 +102,8 @@ class RecommendView(GenericAPIView):
         }
 
         # add popularity and combined score
-        similarity_weight = total_weights.get("similarity", 0.9)
-        popularity_weight = total_weights.get("popularity", 0.1)
+        similarity_weight = total_weights.get("similarity", 0.7)
+        popularity_weight = total_weights.get("popularity", 0.3)
         for track in top_tracks:
             submissions = track_map.get(track["mbid"]).submissions
             # simple blend: mostly similarity, small nudge from popularity
