@@ -159,9 +159,23 @@ This project uses [Docker](https://docs.docker.com/) to build and manage a repro
 ```sh
 ssh root@your-server-ip
 cd ~
+sudo apt update
+
+# install Docker Engine, Compose, and Buildx
+sudo apt install -y docker.io docker-compose-v2 docker-buildx
+
+# start Docker and enable it on boot
+sudo systemctl enable --now docker
+
+# verify that Docker can run a container and Compose is available
+sudo docker run --rm hello-world
+sudo docker compose version
+
+# add current user to docker group (so compose can be called without sudo)
+sudo usermod -aG docker $USER
+newgrp docker
 
 # install Nginx
-sudo apt update
 sudo apt install -y nginx
 
 # enable and start
@@ -169,17 +183,18 @@ sudo systemctl enable nginx
 sudo systemctl start nginx
 
 # open ports so nginx can serve front-end
-sudo ufw allow 80/tcp    # HTTP
+sudo apt install -y ufw
+sudo ufw allow 22/tcp    # SSH
+sudo ufw allow 80/tcp    # HTTP and Let's Encrypt validation
 sudo ufw allow 443/tcp   # HTTPS
-sudo systemctl reload ufw
+sudo ufw enable
 sudo ufw status
 
 # install Certbot and generate SSL certificates
-sudo apt install certbot python3-certbot-nginx
+sudo apt install -y certbot python3-certbot-nginx
 sudo certbot certonly --nginx -d taste-mender.com -d www.taste-mender.com
 # set up certificate auto-renewal
-sudo systemctl enable certbot.timer
-sudo systemctl start certbot.timer
+sudo systemctl enable --now certbot.timer
 
 # create Nginx config
 sudo touch /etc/nginx/sites-available/taste-mender
@@ -252,11 +267,11 @@ ssh root@taste-mender-droplet-ip
 cd ~/taste-mender/backend
 
 git pull origin main
-docker-compose down
-docker-compose up -d --build
+docker compose down
+docker compose up -d --build
 
 # run migrations
-docker-compose exec django python manage.py migrate
+docker compose exec django python manage.py migrate
 ```
 
 ```sh
@@ -279,3 +294,13 @@ docker stop taste-mender-web
 >```sh
 >wsl --shutdown
 >```
+
+## Jupyter Notebooks
+
+Generally, notebooks should be committed to the repo without their cell outputs. However, the outputs can be committed separately as PDF artifacts.
+
+On Windows the setup for PDF export from Jupyter notebooks loaded in VSCode requires the following steps:
+
+- Install MiKTeX - https://miktex.org/download
+- Install Python packages - `pip install nbconvert`
+- Install Pandoc from PowerShell: `winget install --source winget --exact --id JohnMacFarlane.Pandoc`
